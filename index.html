@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChartTool — Visual Chart Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0f0f11; --panel:#18181c; --border:#2a2a30; --border-hi:#3d3d48;
+    --accent:#e8293a; --accent-dim:#9a1b24; --text:#f0f0f0; --text-2:#a0a0a8;
+    --text-3:#5a5a65; --input-bg:#111114; --tag:#222228; --green:#22c55e;
+    --font:'Figtree',sans-serif; --mono:'DM Mono',monospace; --panel-w:340px;
+    --radius:8px; --radius-lg:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+
+  .topbar{height:52px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;z-index:100;}
+  .topbar-logo{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;letter-spacing:-0.3px;color:var(--text);text-decoration:none;}
+  .topbar-logo svg{color:var(--accent);}
+  .topbar-divider{width:1px;height:22px;background:var(--border);}
+  .topbar-tag{font-size:11px;font-weight:500;color:var(--text-3);text-transform:uppercase;letter-spacing:0.8px;font-family:var(--mono);}
+  .topbar-spacer{flex:1;}
+  .export-group{display:flex;align-items:center;gap:8px;}
+  .export-label{font-size:12px;color:var(--text-3);font-weight:500;letter-spacing:0.3px;}
+  .export-btn{display:flex;align-items:center;gap:6px;padding:0 14px;height:32px;border-radius:6px;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;border:none;transition:all 0.15s;letter-spacing:0.2px;}
+  .export-btn.primary{background:var(--accent);color:#fff;}
+  .export-btn.primary:hover{background:#f0303f;}
+  .export-btn.secondary{background:var(--tag);color:var(--text-2);border:1px solid var(--border);}
+  .export-btn.secondary:hover{border-color:var(--border-hi);color:var(--text);}
+
+  .main{flex:1;display:flex;overflow:hidden;}
+
+  .panel{width:var(--panel-w);flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .panel-scroll{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px;}
+  .panel-scroll::-webkit-scrollbar{width:4px;}
+  .panel-scroll::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:2px;}
+
+  .section{background:var(--input-bg);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  .section-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+  .section-header:hover{background:rgba(255,255,255,0.02);}
+  .section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-3);font-family:var(--mono);}
+  .section-chevron{font-size:10px;color:var(--text-3);transition:transform 0.2s;}
+  .section.collapsed .section-chevron{transform:rotate(-90deg);}
+  .section.collapsed .section-body{display:none;}
+  .section-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+
+  .field{display:flex;flex-direction:column;gap:5px;}
+  .field-label{font-size:11px;font-weight:500;color:var(--text-2);letter-spacing:0.2px;}
+  .field-input,.field-textarea,.field-select{background:var(--tag);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--font);font-size:13px;padding:8px 10px;outline:none;transition:border-color 0.15s;width:100%;}
+  .field-input:focus,.field-textarea:focus,.field-select:focus{border-color:var(--border-hi);}
+  .field-input::placeholder,.field-textarea::placeholder{color:var(--text-3);}
+  .field-textarea{resize:vertical;min-height:90px;font-family:var(--mono);font-size:12px;line-height:1.6;}
+
+  .type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .type-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;border-radius:8px;border:1.5px solid var(--border);background:var(--tag);cursor:pointer;transition:all 0.15s;color:var(--text-2);font-size:11px;font-weight:500;font-family:var(--font);}
+  .type-btn:hover{border-color:var(--border-hi);color:var(--text);}
+  .type-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(232,41,58,0.08);}
+  .type-btn svg{width:28px;height:20px;}
+
+  .color-mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .color-mode-btn{padding:7px 10px;border-radius:6px;border:1.5px solid var(--border);background:var(--tag);cursor:pointer;font-size:11px;font-weight:600;color:var(--text-2);transition:all 0.15s;text-align:center;font-family:var(--font);}
+  .color-mode-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(232,41,58,0.08);}
+  .color-mode-btn:hover:not(.active){border-color:var(--border-hi);color:var(--text);}
+
+  .color-single{display:flex;align-items:center;gap:8px;}
+  .color-swatch-wrap{width:36px;height:32px;border-radius:6px;border:1px solid var(--border);overflow:hidden;cursor:pointer;flex-shrink:0;}
+  .color-swatch-wrap input[type=color]{width:150%;height:150%;border:none;cursor:pointer;transform:translate(-10px,-10px);background:none;}
+  .color-hex{flex:1;background:var(--tag);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;outline:none;}
+  .color-hex:focus{border-color:var(--border-hi);}
+
+  .bar-colors{display:flex;flex-direction:column;gap:6px;}
+  .bar-color-row{display:flex;align-items:center;gap:8px;}
+  .bar-color-label{flex:1;font-size:12px;color:var(--text-2);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-color-swatch{width:28px;height:26px;border-radius:5px;border:1px solid var(--border);overflow:hidden;cursor:pointer;flex-shrink:0;}
+  .bar-color-swatch input[type=color]{width:150%;height:150%;border:none;cursor:pointer;transform:translate(-8px,-8px);background:none;}
+
+  .upload-zone{border:1.5px dashed var(--border-hi);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:all 0.15s;position:relative;}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(232,41,58,0.04);}
+  .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .upload-icon{font-size:20px;margin-bottom:6px;}
+  .upload-text{font-size:12px;color:var(--text-2);line-height:1.5;}
+  .upload-text span{color:var(--accent);font-weight:600;}
+  .upload-filename{font-size:11px;font-family:var(--mono);color:var(--green);margin-top:4px;display:none;}
+  .data-hint{font-size:11px;color:var(--text-3);line-height:1.5;padding:6px 8px;background:rgba(255,255,255,0.02);border-radius:5px;border-left:2px solid var(--border-hi);font-family:var(--mono);}
+  .parse-status{font-size:11px;font-family:var(--mono);padding:5px 8px;border-radius:5px;display:none;}
+  .parse-status.ok{color:var(--green);background:rgba(34,197,94,0.08);display:block;}
+  .parse-status.err{color:#f87171;background:rgba(248,113,113,0.08);display:block;}
+
+  .canvas-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);
+    background-image:radial-gradient(circle at 20% 20%,rgba(232,41,58,0.03) 0%,transparent 50%),linear-gradient(rgba(255,255,255,0.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px);
+    background-size:auto,32px 32px,32px 32px;padding:32px;}
+  .chart-wrapper{background:#fff;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,0.08),0 32px 80px rgba(0,0,0,0.6),0 4px 16px rgba(0,0,0,0.4);width:1200px;flex-shrink:0;transform-origin:center center;transition:transform 0.2s ease;}
+  #chart-frame{display:block;border:none;background:#fff;}
+  .empty-state{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--text-3);}
+  .empty-state-icon{font-size:40px;opacity:0.4;}
+  .empty-state-text{font-size:14px;font-weight:500;}
+  .empty-state-sub{font-size:12px;opacity:0.7;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="topbar-logo" href="#">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <rect x="1" y="8" width="3" height="9" rx="1" fill="currentColor"/>
+      <rect x="6" y="5" width="3" height="12" rx="1" fill="currentColor"/>
+      <rect x="11" y="2" width="3" height="15" rx="1" fill="currentColor"/>
+      <rect x="1" y="17" width="16" height="1" rx="0.5" fill="currentColor" opacity="0.5"/>
+    </svg>
+    ChartTool
+  </a>
+  <div class="topbar-divider"></div>
+  <span class="topbar-tag">v2</span>
+  <div class="topbar-spacer"></div>
+  <div class="export-group">
+    <span class="export-label">Export</span>
+    <button class="export-btn secondary" onclick="exportChart('webp')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 5l3 3 3-3M1 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      WEBP
+    </button>
+    <button class="export-btn primary" onclick="exportChart('png')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 5l3 3 3-3M1 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      PNG @2x
+    </button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="panel">
+    <div class="panel-scroll">
+
+      <div class="section" id="sec-data">
+        <div class="section-header" onclick="toggleSection('sec-data')">
+          <span class="section-title">Data</span><span class="section-chevron">&#9660;</span>
+        </div>
+        <div class="section-body">
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" accept=".csv,.tsv,.txt" id="file-input" onchange="handleFileUpload(event)">
+            <div class="upload-icon">&#128194;</div>
+            <div class="upload-text">Drop CSV / TSV or <span>browse</span></div>
+            <div class="upload-filename" id="upload-filename"></div>
+          </div>
+          <div class="field">
+            <label class="field-label">Or paste data (Label, Value — one per line)</label>
+            <textarea class="field-textarea" id="data-paste" placeholder="CA, 143&#10;TX, 44&#10;FL, 35" oninput="onDataChange()"></textarea>
+          </div>
+          <div class="data-hint">Format: <strong>Label, Value</strong> per line<br>CSV: first col = label, second = value</div>
+          <div class="parse-status" id="parse-status"></div>
+        </div>
+      </div>
+
+      <div class="section" id="sec-labels">
+        <div class="section-header" onclick="toggleSection('sec-labels')">
+          <span class="section-title">Labels</span><span class="section-chevron">&#9660;</span>
+        </div>
+        <div class="section-body">
+          <div class="field"><label class="field-label">Chart Title</label>
+            <input class="field-input" id="inp-title" type="text" placeholder="Enter chart title..." oninput="scheduleRender()"></div>
+          <div class="field"><label class="field-label">Subtitle</label>
+            <input class="field-input" id="inp-subtitle" type="text" placeholder="Enter subtitle..." oninput="scheduleRender()"></div>
+          <div class="field"><label class="field-label">X Axis Label</label>
+            <input class="field-input" id="inp-xlabel" type="text" placeholder="e.g. Number of Locations" oninput="scheduleRender()"></div>
+          <div class="field"><label class="field-label">Y Axis Label</label>
+            <input class="field-input" id="inp-ylabel" type="text" placeholder="e.g. Number of Stores" oninput="scheduleRender()"></div>
+        </div>
+      </div>
+
+      <div class="section" id="sec-type">
+        <div class="section-header" onclick="toggleSection('sec-type')">
+          <span class="section-title">Chart Type</span><span class="section-chevron">&#9660;</span>
+        </div>
+        <div class="section-body">
+          <div class="type-toggle">
+            <button class="type-btn active" id="btn-horizontal" onclick="setChartType('horizontal-bar')">
+              <svg viewBox="0 0 28 20" fill="none">
+                <rect y="2" width="20" height="4" rx="1.5" fill="currentColor"/>
+                <rect y="8" width="14" height="4" rx="1.5" fill="currentColor" opacity="0.7"/>
+                <rect y="14" width="17" height="4" rx="1.5" fill="currentColor" opacity="0.5"/>
+              </svg>
+              Horizontal
+            </button>
+            <button class="type-btn" id="btn-vertical" onclick="setChartType('vertical-bar')">
+              <svg viewBox="0 0 28 20" fill="none">
+                <rect x="2" y="8" width="5" height="12" rx="1.5" fill="currentColor" opacity="0.5"/>
+                <rect x="9" y="4" width="5" height="16" rx="1.5" fill="currentColor" opacity="0.7"/>
+                <rect x="16" y="1" width="5" height="19" rx="1.5" fill="currentColor"/>
+                <rect x="23" y="6" width="5" height="14" rx="1.5" fill="currentColor" opacity="0.6"/>
+              </svg>
+              Vertical
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="sec-color">
+        <div class="section-header" onclick="toggleSection('sec-color')">
+          <span class="section-title">Colors</span><span class="section-chevron">&#9660;</span>
+        </div>
+        <div class="section-body">
+          <div class="color-mode-toggle">
+            <button class="color-mode-btn active" id="btn-single-color" onclick="setColorMode('single')">Single Color</button>
+            <button class="color-mode-btn" id="btn-multi-color" onclick="setColorMode('multi')">Per Bar</button>
+          </div>
+          <div id="color-single-ui">
+            <div class="field"><label class="field-label">Bar Color</label>
+              <div class="color-single">
+                <div class="color-swatch-wrap"><input type="color" id="single-color-picker" value="#d0021b" oninput="onSingleColorChange(this.value)"></div>
+                <input type="text" class="color-hex" id="single-color-hex" value="#d0021b" oninput="onHexInput(this.value)" maxlength="7" placeholder="#d0021b">
+              </div>
+            </div>
+          </div>
+          <div id="color-multi-ui" style="display:none;">
+            <div class="field"><label class="field-label">Color per bar</label>
+              <div class="bar-colors" id="bar-colors-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="canvas-area" id="canvas-area">
+    <div id="empty-state" class="empty-state">
+      <div class="empty-state-icon">&#128202;</div>
+      <div class="empty-state-text">No data yet</div>
+      <div class="empty-state-sub">Paste data or upload a CSV to see your chart</div>
+    </div>
+    <div class="chart-wrapper" id="chart-wrapper" style="display:none;">
+      <iframe id="chart-frame" width="1200" height="800" scrolling="no"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const LOGO_SRC = 'data:image/png;base64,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EyT6zYGg+3Zd1EAREQBERAEREAREQEaa04CMhoXXi1xAXSnb8prR/Ts8PMdyrpIx8UrmPa5j2HYgjYghXWUS6waZNunWXywRBtd2z045Nl8SPB3vXa5bzApNqWpfZ4Pu5Pl6HF5jwBzr1VOu1xXfzXP1Plo7qYytihsOQTtbUsAZT1Lz/SjuDj9b096l8EEbjmFSp7ZYJix7Xxyxu2II2LSPcVJ2EaxXOy0DbfdqL40ijG0cvW8EjR4E7HiH3rJxvK8UyLp6Nb98PuvgxsEzPDLh6Gse7dF7P5LDOIa0ucQAOZJUMawantY2aw47OC/mypqmHs8WtPvKxjO9W7vkFI6gt1MLXSPG0hbLxyPHhxbDYeQ9ajukpp6upZTU0T5ppDs1jBuSVbBMsdC+nrVqty93wK41mfpl0FG9HvfsuJ+QRS1E7IYWOklkdwta0blxKsfo5gUeNUIulewOulQznuP6Fp+iPT4rr6RaaxY6xt3vAZNdHt/Ns7W049Hi709yk1YOY8wKovTU77HF9/L7epnZdy+6e1TULtcF3c/v6BERcadiEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREBHep2mVFkwfcbaY6S6bbk7bMm8/A+lV7v8AZbnYq91DdaOWmmb2cbdg4eLT2EekK5C69bRUddF1VZSw1DPqysDh966bCczT6GHo5i24OHevE5nFcsyK2LpJb2I+Pc/AqPi2N3fJbg2jtVI+U7/Lk22ZGPFx7ArF6c6e2zEqcSuLau4uH5yct5NPg0dwWXUdHSUUXVUlNDTx/VjYGj7l91TF8xz69dHAtmDu4v7v2L4TlyRQPpI3tR9/BfZe4REXOHRhERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQH/2Q==';
+
+const state = {
+  data: [], title: '', subtitle: '', xlabel: '', ylabel: '',
+  chartType: 'horizontal-bar', colorMode: 'single', singleColor: '#d0021b',
+};
+let renderTimer = null;
+
+// Scale engine
+function niceMax(rawMax) {
+  if (rawMax <= 0) return 10;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawMax)));
+  const n = rawMax / mag;
+  let nice;
+  if      (n <= 1)   nice = 1;
+  else if (n <= 2)   nice = 2;
+  else if (n <= 2.5) nice = 2.5;
+  else if (n <= 5)   nice = 5;
+  else if (n <= 7.5) nice = 7.5;
+  else                nice = 10;
+  return nice * mag;
+}
+function generateTicks(dMax, hint=6) {
+  const rawStep = dMax / (hint - 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const n = rawStep / mag;
+  let step;
+  if      (n <= 1)   step = 1;
+  else if (n <= 2)   step = 2;
+  else if (n <= 2.5) step = 2.5;
+  else if (n <= 5)   step = 5;
+  else                step = 10;
+  step *= mag;
+  const max = Math.ceil(dMax / step) * step;
+  const ticks = [];
+  for (let v=0; v<=max+step*0.001; v+=step) ticks.push(parseFloat(v.toPrecision(10)));
+  return { ticks, max };
+}
+function buildScale(data) {
+  const dMax = Math.max(...data.map(d => d.value));
+  const { ticks, max } = generateTicks(dMax, 6);
+  return { domainMax: max, ticks, valueToPercent: v => Math.min((v/max)*100, 100) };
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function px(n) { return n+'px'; }
+function pct(n) { return n+'%'; }
+
+// Horizontal chart HTML
+function measureText(text, fontSize, fontFamily) {
+  // Measure real pixel width using canvas
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  ctx.font = `${fontSize}px ${fontFamily}`;
+  return ctx.measureText(text).width;
+}
+
+function wrapLabel(text, maxPx, fontSize, fontFamily) {
+  // Word-wrap text to fit within maxPx, returns array of line strings
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const candidate = cur ? cur + ' ' + w : w;
+    if (measureText(candidate, fontSize, fontFamily) <= maxPx) {
+      cur = candidate;
+    } else {
+      if (cur) lines.push(cur);
+      // If single word wider than maxPx, force-break it
+      if (measureText(w, fontSize, fontFamily) > maxPx) {
+        let rem = w;
+        while (rem.length > 1 && measureText(rem, fontSize, fontFamily) > maxPx) {
+          let cut = rem.length - 1;
+          while (cut > 1 && measureText(rem.slice(0, cut), fontSize, fontFamily) > maxPx) cut--;
+          lines.push(rem.slice(0, cut));
+          rem = rem.slice(cut);
+        }
+        cur = rem;
+      } else {
+        cur = w;
+      }
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [text];
+}
+
+function buildHorizontalHTML(data, scale, cfg) {
+  const W=1200, PT=64, PR=110, PB=48, PL=80;
+  const FONT_FAMILY = 'Figtree, sans-serif';
+  const LABEL_FONT_SIZE = 16;
+  const BAR_FONT_SIZE   = 16;
+  const TICK_FONT_SIZE  = 14;
+  const BASE_BAR_H = 36;    // min bar height for a 1-line label
+  const LINE_H     = 22;    // extra height per wrapped line
+  const ROW_GAP    = 6;     // gap between rows
+  const MAX_LABEL_PX = 260; // max px width for label column text — fits ~28 chars
+  const PAD_RIGHT    = 16;  // px gap between label text and bar
+
+  const barColor = cfg.singleColor;
+  const axisLabel = cfg.xlabel || '';
+
+  // ── Step 1: wrap each label and measure true pixel width ──────────────────
+  const dataWithLines = data.map(d => {
+    const lines = wrapLabel(String(d.label), MAX_LABEL_PX, LABEL_FONT_SIZE, FONT_FAMILY);
+    const maxW  = Math.max(...lines.map(l => measureText(l, LABEL_FONT_SIZE, FONT_FAMILY)));
+    return { ...d, lines, labelTextW: maxW };
+  });
+
+  // ── Step 2: labelWidth = widest label text + right padding ────────────────
+  const maxTextW = Math.max(...dataWithLines.map(d => d.labelTextW));
+  const labelW   = Math.ceil(maxTextW) + PAD_RIGHT + 4; // +4 safety px
+
+  // ── Step 3: ALL rows share the same uniform height = tallest label ─────────
+  // This keeps bar-to-bar spacing perfectly even regardless of label line count
+  const maxLines  = Math.max(...dataWithLines.map(d => d.lines.length));
+  const UNIFORM_H = BASE_BAR_H + (maxLines - 1) * LINE_H;  // same for every row
+
+  // ── Step 4: render rows ───────────────────────────────────────────────────
+  const FONT = `'Figtree',sans-serif`;
+  const rows = dataWithLines.map((d, i) => {
+    const wp    = scale.valueToPercent(d.value);
+    const dv    = Number.isInteger(d.value) ? d.value : d.value.toFixed(1);
+    const color = cfg.colorMode === 'multi' ? (d.color || barColor) : barColor;
+    const isLast = i === data.length - 1;
+    const labelHtml = d.lines.map(l => `<div>${esc(l)}</div>`).join('');
+
+    return `<div style="display:flex;align-items:center;height:${px(UNIFORM_H)};margin-bottom:${isLast ? 0 : px(ROW_GAP)};">
+      <div style="width:${px(labelW)};flex-shrink:0;text-align:right;padding-right:${px(PAD_RIGHT)};font-family:${FONT};font-size:${LABEL_FONT_SIZE}px;font-weight:400;color:#555555;line-height:1.4;">${labelHtml}</div>
+      <div style="flex:1;position:relative;height:${px(BASE_BAR_H)};align-self:center;">
+        <div style="width:${pct(wp)};height:100%;background:${color};"></div>
+        <div style="position:absolute;left:${pct(wp)};top:50%;transform:translateY(-50%);padding-left:9px;font-family:${FONT};font-size:${BAR_FONT_SIZE}px;color:#444;white-space:nowrap;line-height:1;">${dv}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── Grid lines (track-relative %) ─────────────────────────────────────────
+  const gridLines = scale.ticks.filter(t => t > 0).map(t =>
+    `<div style="position:absolute;top:0;bottom:0;left:${pct(scale.valueToPercent(t))};width:1px;background:#e8e8e8;"></div>`
+  ).join('');
+
+  // ── X-axis ticks ──────────────────────────────────────────────────────────
+  const xTicks = scale.ticks.map((t, i) => {
+    const l    = scale.valueToPercent(t);
+    const isF  = i === 0;
+    const isL  = i === scale.ticks.length - 1;
+    const ta   = isF ? 'translateX(0)' : isL ? 'translateX(-100%)' : 'translateX(-50%)';
+    const tm   = isF ? 'translateX(0)' : isL ? 'translateX(-1px)' : 'translateX(-50%)';
+    return `<div style="position:absolute;left:${pct(l)};top:0;width:1px;height:6px;background:#aaa;transform:${tm};"></div>
+      <div style="position:absolute;left:${pct(l)};top:8px;font-family:${FONT};font-size:${TICK_FONT_SIZE}px;color:#888;white-space:nowrap;line-height:1;transform:${ta};">${t}</div>`;
+  }).join('');
+
+  const titleHtml = cfg.title
+    ? `<div style="font-family:${FONT};font-size:34px;font-weight:600;color:#1a1a1a;text-align:center;line-height:1.3;margin-bottom:10px;">${esc(cfg.title)}</div>`
+    : '';
+  const subHtml = cfg.subtitle
+    ? `<div style="font-family:${FONT};font-size:28px;color:#aaa;text-align:center;line-height:1.4;margin-bottom:48px;">${esc(cfg.subtitle)}</div>`
+    : (cfg.title ? '<div style="margin-bottom:48px;"></div>' : '');
+  const axisHtml = axisLabel
+    ? `<div style="font-family:${FONT};font-size:14px;color:#999;text-align:center;margin-top:4px;">${esc(axisLabel)}</div>`
+    : '';
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+    <style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;width:1200px;}</style>
+    </head><body>
+    <div style="width:1200px;padding:${PT}px ${PR}px ${PB}px ${PL}px;background:#fff;">
+      ${titleHtml}${subHtml}
+      <div style="position:relative;">
+        <div style="position:absolute;top:0;bottom:0;left:${px(labelW)};right:0;pointer-events:none;">${gridLines}</div>
+        <div style="position:relative;z-index:1;">${rows}</div>
+      </div>
+      <div style="margin-left:${px(labelW)};height:1px;background:#ccc;"></div>
+      <div style="display:flex;margin-top:6px;">
+        <div style="width:${px(labelW)};flex-shrink:0;"></div>
+        <div style="flex:1;position:relative;height:30px;">${xTicks}</div>
+      </div>
+      ${axisHtml}
+      <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:28px;">
+        <img src="${LOGO_SRC}" style="height:36px;display:block;" alt="logo">
+      </div>
+    </div></body></html>`;
+}
+
+
+
+// Vertical chart HTML
+function buildVerticalHTML(data, scale, cfg) {
+  const W=1200, PT=64, PR=110, PB=48, PL=80;
+  const FONT = "'Figtree',sans-serif";
+  const barColor  = cfg.singleColor;
+  const axisLabel = cfg.ylabel || '';
+
+  // ── Y-axis geometry ───────────────────────────────────────────────────────
+  const yAxisW   = 55;
+  const yLabelW  = axisLabel ? 40 : 0;
+  const contentW = W - PL - PR;
+  const plotW    = contentW - yAxisW - yLabelW;
+  const plotH    = 460;
+
+  // ── Bar sizing ─────────────────────────────────────────────────────────────
+  // Group width = plotW / barCount. Bar fills 70% of group.
+  const n      = data.length;
+  const groupW = Math.floor(plotW / n);
+  const barW   = Math.max(24, Math.floor(groupW * 0.70));
+  const LABEL_FONT_SIZE = 15;
+
+  // ── Label wrapping per bar ─────────────────────────────────────────────────
+  // Strategy:
+  //   1. Try to fit on 1 line within barW  → no wrap needed
+  //   2. Try word-wrap within barW         → multi-line
+  //   3. If even a single word > barW → rotate 45° (many bars, short space)
+  //
+  // We use canvas to measure actual pixel widths.
+
+  function measureTxt(text, size) {
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    ctx.font = `${size}px Figtree, sans-serif`;
+    return ctx.measureText(text).width;
+  }
+
+  function wordWrap(text, maxPx, size) {
+    if (measureTxt(text, size) <= maxPx) return { lines: [text], rotated: false };
+    const words = text.split(' ');
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const candidate = cur ? cur + ' ' + w : w;
+      if (measureTxt(candidate, size) <= maxPx) {
+        cur = candidate;
+      } else {
+        if (cur) lines.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) lines.push(cur);
+    // If even 1-word lines are too wide, rotate
+    const anyTooWide = lines.some(l => measureTxt(l, size) > maxPx * 1.3);
+    return { lines, rotated: anyTooWide };
+  }
+
+  // Decide: if groupW < 55px, always rotate to avoid chaos
+  const forceRotate = groupW < 55;
+  // Effective wrap width: use groupW (not barW) for label measurement — labels can extend to group boundary
+  const wrapMaxPx = groupW - 6;
+
+  const dataWithLabels = data.map(d => {
+    if (forceRotate) return { ...d, lines: [String(d.label)], rotated: true };
+    return { ...d, ...wordWrap(String(d.label), wrapMaxPx, LABEL_FONT_SIZE) };
+  });
+
+  // x-label area height: rotated = 130px, wrapped multi-line = lines*20+8, single = 28
+  const anyRotated = dataWithLabels.some(d => d.rotated);
+  const maxLines   = Math.max(...dataWithLabels.map(d => d.lines.length));
+  const xLabelH    = anyRotated ? 130 : (maxLines * 20 + 12);
+
+  // ── Grid lines ─────────────────────────────────────────────────────────────
+  const gridLines = scale.ticks.map(t => {
+    const b = scale.valueToPercent(t);
+    return `<div style="position:absolute;left:0;right:0;bottom:${pct(b)};height:1px;background:${t===0?'#ccc':'#e8e8e8'};"></div>`;
+  }).join('');
+
+  // ── Y-axis tick labels + nubs ──────────────────────────────────────────────
+  const yTicks = scale.ticks.map(t => {
+    const b = scale.valueToPercent(t);
+    return `<div style="position:absolute;right:10px;bottom:${pct(b)};transform:translateY(50%);font-family:${FONT};font-size:14px;color:#888;text-align:right;white-space:nowrap;line-height:1;">${t}</div>
+      <div style="position:absolute;right:0;bottom:${pct(b)};width:6px;height:1px;background:#aaa;transform:translateY(50%);"></div>`;
+  }).join('');
+
+  // ── Bars + value labels + x labels ────────────────────────────────────────
+  const bars = dataWithLabels.map((d, i) => {
+    const hp    = scale.valueToPercent(Math.max(d.value, 0));
+    const dv    = Number.isInteger(d.value) ? d.value : d.value.toFixed(1);
+    const left  = i * groupW + Math.round((groupW - barW) / 2);
+    const color = cfg.colorMode === 'multi' ? (d.color || barColor) : barColor;
+
+    // X label html
+    let xLabelHtml;
+    if (d.rotated) {
+      // Rotate -45deg anchored at top-left of label area, centered under bar
+      xLabelHtml = `<div style="
+        position:absolute;
+        left:${px(left + barW/2)};
+        top:calc(100% + 10px);
+        width:1px; height:1px;
+        overflow:visible;
+      ">
+        <div style="
+          position:absolute;
+          transform:rotate(-40deg);
+          transform-origin:top left;
+          white-space:nowrap;
+          font-family:${FONT};
+          font-size:${LABEL_FONT_SIZE}px;
+          color:#555;
+          line-height:1.3;
+        ">${esc(String(d.label))}</div>
+      </div>`;
+    } else {
+      const labelLines = d.lines.map(l =>
+        `<div style="text-align:center;white-space:nowrap;">${esc(l)}</div>`
+      ).join('');
+      const labelLeft = i * groupW;
+      xLabelHtml = `<div style="
+        position:absolute;
+        left:${px(labelLeft)};
+        width:${px(groupW)};
+        top:calc(100% + 10px);
+        font-family:${FONT};
+        font-size:${LABEL_FONT_SIZE}px;
+        color:#555;
+        line-height:1.4;
+        text-align:center;
+      ">${labelLines}</div>`;
+    }
+
+    return `
+      <div style="position:absolute;left:${px(left)};bottom:0;width:${px(barW)};height:${pct(hp)};background:${color};z-index:1;"></div>
+      <div style="position:absolute;left:${px(left)};width:${px(barW)};bottom:calc(${pct(hp)} + 7px);text-align:center;font-family:${FONT};font-size:15px;color:#444;line-height:1;white-space:nowrap;z-index:2;">${dv}</div>
+      ${xLabelHtml}`;
+  }).join('');
+
+  // ── Title / subtitle / y-axis label ───────────────────────────────────────
+  const titleHtml  = cfg.title
+    ? `<div style="font-family:${FONT};font-size:34px;font-weight:600;color:#1a1a1a;text-align:center;line-height:1.3;margin-bottom:10px;">${esc(cfg.title)}</div>` : '';
+  const subHtml    = cfg.subtitle
+    ? `<div style="font-family:${FONT};font-size:28px;color:#aaa;text-align:center;line-height:1.4;margin-bottom:48px;">${esc(cfg.subtitle)}</div>`
+    : (cfg.title ? '<div style="margin-bottom:48px;"></div>' : '');
+  const yLabelHtml = axisLabel
+    ? `<div style="flex-shrink:0;width:${px(yLabelW)};height:${px(plotH)};display:flex;align-items:center;justify-content:center;">
+        <div style="transform:rotate(-90deg);white-space:nowrap;font-family:${FONT};font-size:14px;color:#999;">${esc(axisLabel)}</div>
+       </div>` : '';
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+    <style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;width:1200px;}</style>
+    </head><body>
+    <div style="width:1200px;padding:${PT}px ${PR}px ${PB}px ${PL}px;background:#fff;">
+      ${titleHtml}${subHtml}
+      <div style="display:flex;align-items:flex-start;">
+        ${yLabelHtml}
+        <div style="flex-shrink:0;width:${px(yAxisW)};height:${px(plotH)};position:relative;">${yTicks}</div>
+        <div style="flex:1;position:relative;height:${px(plotH)};overflow:visible;">
+          ${gridLines}
+          <div style="position:absolute;left:0;top:0;bottom:0;width:1px;background:#ccc;z-index:1;"></div>
+          <div style="position:relative;height:100%;overflow:visible;">${bars}</div>
+        </div>
+      </div>
+      <div style="margin-left:${px(yLabelW + yAxisW)};height:${px(xLabelH)};"></div>
+      <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:28px;">
+        <img src="${LOGO_SRC}" style="height:36px;display:block;" alt="logo">
+      </div>
+    </div></body></html>`;
+}
+
+
+// Data parsing
+function parseData(text) {
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
+  const results = [];
+  for (const line of lines) {
+    const parts = line.split(/[,\t]/).map(p => p.trim().replace(/^["']|["']$/g,''));
+    if (parts.length < 2) continue;
+    const label = parts[0];
+    const value = parseFloat(parts[parts.length-1]);
+    if (!label || isNaN(value)) continue;
+    results.push({ label, value });
+  }
+  return results;
+}
+
+function setParseStatus(msg, isErr) {
+  const el = document.getElementById('parse-status');
+  el.textContent = msg;
+  el.className = 'parse-status '+(isErr?'err':'ok');
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files[0]; if (!file) return;
+  document.getElementById('upload-filename').textContent = file.name;
+  document.getElementById('upload-filename').style.display = 'block';
+  const reader = new FileReader();
+  reader.onload = ev => { document.getElementById('data-paste').value = ev.target.result; onDataChange(); };
+  reader.readAsText(file);
+}
+
+function onDataChange() {
+  const raw = document.getElementById('data-paste').value;
+  const parsed = parseData(raw);
+  if (!parsed.length) {
+    setParseStatus('No valid data. Format: Label, Value', true);
+    state.data = []; updateBarColorInputs(); renderChart(); return;
+  }
+  const prev = {};
+  state.data.forEach(d => { prev[d.label] = d.color; });
+  state.data = parsed.map(d => ({ ...d, color: prev[d.label] || state.singleColor }));
+  setParseStatus('\u2713 '+parsed.length+' data point'+(parsed.length!==1?'s':'')+' loaded', false);
+  updateBarColorInputs();
+  scheduleRender();
+}
+
+function scheduleRender() {
+  state.title    = document.getElementById('inp-title').value;
+  state.subtitle = document.getElementById('inp-subtitle').value;
+  state.xlabel   = document.getElementById('inp-xlabel').value;
+  state.ylabel   = document.getElementById('inp-ylabel').value;
+  if (renderTimer) clearTimeout(renderTimer);
+  renderTimer = setTimeout(renderChart, 80);
+}
+
+function setChartType(type) {
+  state.chartType = type;
+  document.getElementById('btn-horizontal').classList.toggle('active', type==='horizontal-bar');
+  document.getElementById('btn-vertical').classList.toggle('active', type==='vertical-bar');
+  scheduleRender();
+}
+
+function setColorMode(mode) {
+  state.colorMode = mode;
+  document.getElementById('btn-single-color').classList.toggle('active', mode==='single');
+  document.getElementById('btn-multi-color').classList.toggle('active', mode==='multi');
+  document.getElementById('color-single-ui').style.display = mode==='single'?'block':'none';
+  document.getElementById('color-multi-ui').style.display = mode==='multi'?'block':'none';
+  scheduleRender();
+}
+
+function onSingleColorChange(hex) {
+  state.singleColor = hex;
+  document.getElementById('single-color-hex').value = hex;
+  state.data.forEach(d => d.color = hex);
+  scheduleRender();
+}
+
+function onHexInput(val) {
+  if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+    state.singleColor = val;
+    document.getElementById('single-color-picker').value = val;
+    scheduleRender();
+  }
+}
+
+function updateBarColorInputs() {
+  const container = document.getElementById('bar-colors-list');
+  container.innerHTML = '';
+  state.data.forEach((d,i) => {
+    const color = d.color || state.singleColor;
+    const row = document.createElement('div');
+    row.className = 'bar-color-row';
+    row.innerHTML = `<div class="bar-color-label">${esc(String(d.label))}</div>
+      <div class="bar-color-swatch"><input type="color" value="${color}" data-idx="${i}" oninput="onBarColorChange(this)"></div>`;
+    container.appendChild(row);
+  });
+}
+
+function onBarColorChange(input) {
+  state.data[parseInt(input.dataset.idx)].color = input.value;
+  scheduleRender();
+}
+
+function scaleChartToFit() {
+  const wrapper = document.getElementById('chart-wrapper');
+  const canvas  = document.getElementById('canvas-area');
+  if (!wrapper || !canvas) return;
+
+  const PADDING = 48;
+  const CHART_W = 1200;
+  const canvasW = canvas.clientWidth  - PADDING * 2;
+  const canvasH = canvas.clientHeight - PADDING * 2;
+  const chartH  = wrapper.scrollHeight || 600;
+
+  const scaleX = canvasW / CHART_W;
+  const scaleY = canvasH / chartH;
+  const scale  = Math.min(scaleX, scaleY, 1);
+
+  // transform-origin: center center — the element scales from its own center.
+  // Flexbox already centers it in the canvas. We just need to compensate for
+  // the fact that CSS transform does NOT affect layout flow — the wrapper still
+  // occupies its original chartH in the flow, causing a gap.
+  // Fix: use negative margins to collapse the layout space to the scaled size.
+  const excess  = chartH - (chartH * scale);   // px removed by scaling
+  const halfEx  = Math.round(excess / 2);
+  wrapper.style.transform    = `scale(${scale})`;
+  wrapper.style.marginTop    = `-${halfEx}px`;
+  wrapper.style.marginBottom = `-${halfEx}px`;
+}
+
+// Re-scale on window resize
+window.addEventListener('resize', scaleChartToFit);
+
+function renderChart() {
+  const wrapper = document.getElementById('chart-wrapper');
+  const empty   = document.getElementById('empty-state');
+  const frame   = document.getElementById('chart-frame');
+  if (!state.data.length) {
+    wrapper.style.display='none'; empty.style.display='flex'; return;
+  }
+  const scale = buildScale(state.data);
+  const cfg = { title:state.title, subtitle:state.subtitle, xlabel:state.xlabel, ylabel:state.ylabel, singleColor:state.singleColor, colorMode:state.colorMode };
+  const html = state.chartType==='vertical-bar' ? buildVerticalHTML(state.data,scale,cfg) : buildHorizontalHTML(state.data,scale,cfg);
+  const doc = frame.contentDocument || frame.contentWindow.document;
+  doc.open(); doc.write(html); doc.close();
+  setTimeout(() => {
+    const body = frame.contentDocument && frame.contentDocument.body;
+    if (body) { frame.height = body.scrollHeight; }
+    wrapper.style.display = 'block';
+    empty.style.display = 'none';
+    // Scale to fit canvas area with padding
+    scaleChartToFit();
+  }, 500);
+}
+
+// Export — high quality canvas rasterization at 2x
+
+
+async function exportChart(format) {
+  if (!state.data.length) { alert('No chart to export.'); return; }
+  const btn = event.target.closest('.export-btn');
+  const origText = btn.innerHTML;
+  function setBtn(s) { btn.innerHTML = s; }
+  function resetBtn() { btn.innerHTML = origText; btn.disabled = false; }
+  btn.disabled = true;
+  setBtn('&#8987; Exporting...');
+
+  try {
+    const scale = buildScale(state.data);
+    const cfg = {
+      title: state.title, subtitle: state.subtitle,
+      xlabel: state.xlabel, ylabel: state.ylabel,
+      singleColor: state.singleColor, colorMode: state.colorMode
+    };
+
+    const RATIO = 2; // 2× for retina quality
+    let cvs;
+
+    if (state.chartType === 'vertical-bar') {
+      cvs = await drawVerticalCanvas(state.data, scale, cfg, RATIO);
+    } else {
+      cvs = await drawHorizontalCanvas(state.data, scale, cfg, RATIO);
+    }
+
+    // Download
+    const mime    = format === 'webp' ? 'image/webp' : 'image/png';
+    const quality = format === 'webp' ? 0.97 : 1.0;
+    cvs.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `chart-export.${format}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      resetBtn();
+    }, mime, quality);
+
+  } catch(err) {
+    console.error('Export error:', err);
+    resetBtn();
+    alert('Export failed: ' + err.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CANVAS RENDERER — HORIZONTAL BAR CHART
+// Mirrors buildHorizontalHTML exactly, draws via Canvas 2D API
+// ─────────────────────────────────────────────────────────────────────────────
+async function drawHorizontalCanvas(data, scale, cfg, RATIO=2) {
+  // ── Layout constants (must match buildHorizontalHTML exactly) ─────────────
+  const W=1200, PT=64, PR=110, PB=48, PL=80;
+  const LABEL_FONT_SIZE = 16;
+  const BAR_FONT_SIZE   = 16;
+  const TICK_FONT_SIZE  = 14;
+  const TITLE_SIZE      = 34;
+  const SUB_SIZE        = 28;
+  const BASE_BAR_H      = 36;
+  const LINE_H          = 22;
+  const ROW_GAP         = 6;
+  const MAX_LABEL_PX    = 260;
+  const PAD_RIGHT       = 16;
+  const FONT            = 'Figtree, sans-serif';
+  const barColor        = cfg.singleColor;
+  const axisLabel       = cfg.xlabel || '';
+
+  // ── Measure & wrap labels ─────────────────────────────────────────────────
+  const dataWithLines = data.map(d => {
+    const lines = wrapLabel(String(d.label), MAX_LABEL_PX, LABEL_FONT_SIZE, FONT);
+    const maxW  = Math.max(...lines.map(l => measureText(l, LABEL_FONT_SIZE, FONT)));
+    return { ...d, lines, labelTextW: maxW };
+  });
+  const maxTextW = Math.max(...dataWithLines.map(d => d.labelTextW));
+  const labelW   = Math.ceil(maxTextW) + PAD_RIGHT + 4;
+  const maxLines = Math.max(...dataWithLines.map(d => d.lines.length));
+  const UNIFORM_H = BASE_BAR_H + (maxLines - 1) * LINE_H;
+
+  // ── Compute total height ──────────────────────────────────────────────────
+  // Title block
+  const titleLines = cfg.title ? wrapLabel(cfg.title, W - PL - PR, TITLE_SIZE, FONT) : [];
+  const titleH = cfg.title ? titleLines.length * TITLE_SIZE * 1.3 + 10 : 0;
+  const subH   = cfg.subtitle ? SUB_SIZE * 1.4 + 48 : (cfg.title ? 48 : 0);
+
+  const rowsH  = data.length * UNIFORM_H + (data.length - 1) * ROW_GAP;
+  const axisH  = 30 + (axisLabel ? 22 : 0); // ticks + optional label
+  const logoH  = 36 + 28; // logo + margin-top
+
+  const H = PT + titleH + subH + rowsH + axisH + logoH + PB;
+
+  // ── Create canvas ─────────────────────────────────────────────────────────
+  const cvs = document.createElement('canvas');
+  cvs.width  = W * RATIO;
+  cvs.height = Math.ceil(H) * RATIO;
+  const ctx  = cvs.getContext('2d');
+  ctx.scale(RATIO, RATIO);
+
+  // Background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  let y = PT; // cursor
+
+  // ── Title ─────────────────────────────────────────────────────────────────
+  if (cfg.title) {
+    ctx.fillStyle = '#1a1a1a';
+    ctx.textAlign = 'center';
+    titleLines.forEach((line, i) => {
+      ctx.font = `600 ${TITLE_SIZE}px ${FONT}`;
+      ctx.fillText(line, W / 2, y + TITLE_SIZE);
+      y += TITLE_SIZE * 1.3;
+    });
+    y += 10;
+  }
+
+  // ── Subtitle ──────────────────────────────────────────────────────────────
+  if (cfg.subtitle) {
+    ctx.font = `400 ${SUB_SIZE}px ${FONT}`;
+    ctx.fillStyle = '#aaaaaa';
+    ctx.textAlign = 'center';
+    ctx.fillText(cfg.subtitle, W / 2, y + SUB_SIZE);
+    y += SUB_SIZE * 1.4 + 48;
+  } else if (cfg.title) {
+    y += 48;
+  }
+
+  // ── Chart area setup ──────────────────────────────────────────────────────
+  const trackX = PL + labelW;        // x where bars start
+  const trackW = W - trackX - PR;    // width of bar track
+  const rowsStartY = y;
+
+  // ── Grid lines ────────────────────────────────────────────────────────────
+  const gridTicks = scale.ticks.filter(t => t > 0);
+  ctx.strokeStyle = '#e8e8e8';
+  ctx.lineWidth = 1;
+  gridTicks.forEach(t => {
+    const gx = trackX + (scale.valueToPercent(t) / 100) * trackW;
+    ctx.beginPath();
+    ctx.moveTo(gx, rowsStartY);
+    ctx.lineTo(gx, rowsStartY + rowsH);
+    ctx.stroke();
+  });
+
+  // ── Rows ──────────────────────────────────────────────────────────────────
+  dataWithLines.forEach((d, i) => {
+    const rowY  = y + i * (UNIFORM_H + ROW_GAP);
+    const barY  = rowY + Math.round((UNIFORM_H - BASE_BAR_H) / 2); // center bar vertically
+    const wp    = scale.valueToPercent(d.value) / 100;
+    const barPx = Math.round(wp * trackW);
+    const dv    = Number.isInteger(d.value) ? String(d.value) : d.value.toFixed(1);
+    const color = cfg.colorMode === 'multi' ? (d.color || barColor) : barColor;
+
+    // Label (right-aligned, vertically centered in row)
+    ctx.fillStyle = '#555555';
+    ctx.textAlign = 'right';
+    const lineBlockH = d.lines.length * LABEL_FONT_SIZE * 1.4;
+    const labelStartY = rowY + (UNIFORM_H - lineBlockH) / 2 + LABEL_FONT_SIZE;
+    d.lines.forEach((line, li) => {
+      ctx.font = `400 ${LABEL_FONT_SIZE}px ${FONT}`;
+      ctx.fillText(line, PL + labelW - PAD_RIGHT, labelStartY + li * LABEL_FONT_SIZE * 1.4);
+    });
+
+    // Bar
+    ctx.fillStyle = color;
+    ctx.fillRect(trackX, barY, barPx, BASE_BAR_H);
+
+    // Value label
+    ctx.fillStyle = '#444444';
+    ctx.textAlign = 'left';
+    ctx.font = `400 ${BAR_FONT_SIZE}px ${FONT}`;
+    ctx.fillText(dv, trackX + barPx + 9, barY + BASE_BAR_H / 2 + BAR_FONT_SIZE * 0.35);
+  });
+
+  y += rowsH;
+
+  // ── X-axis baseline ───────────────────────────────────────────────────────
+  ctx.strokeStyle = '#cccccc';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(trackX, y);
+  ctx.lineTo(W - PR, y);
+  ctx.stroke();
+
+  // ── X-axis ticks + labels ─────────────────────────────────────────────────
+  y += 6;
+  scale.ticks.forEach((t, i) => {
+    const tx   = trackX + (scale.valueToPercent(t) / 100) * trackW;
+    const isF  = i === 0;
+    const isL  = i === scale.ticks.length - 1;
+
+    // Tick nub
+    ctx.strokeStyle = '#aaaaaa';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(tx, y - 6);
+    ctx.lineTo(tx, y);
+    ctx.stroke();
+
+    // Tick label
+    ctx.fillStyle = '#888888';
+    ctx.font = `400 ${TICK_FONT_SIZE}px ${FONT}`;
+    ctx.textAlign = isF ? 'left' : isL ? 'right' : 'center';
+    ctx.fillText(String(t), tx, y + TICK_FONT_SIZE + 2);
+  });
+
+  y += TICK_FONT_SIZE + 8;
+
+  // ── X axis label ─────────────────────────────────────────────────────────
+  if (axisLabel) {
+    ctx.fillStyle = '#999999';
+    ctx.font = `400 14px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(axisLabel, trackX + trackW / 2, y + 14);
+    y += 22;
+  }
+
+  // ── Logo ──────────────────────────────────────────────────────────────────
+  y += 28;
+  await drawLogo(ctx, W, y, PR);
+
+  return cvs;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CANVAS RENDERER — VERTICAL BAR CHART
+// ─────────────────────────────────────────────────────────────────────────────
+async function drawVerticalCanvas(data, scale, cfg, RATIO=2) {
+  const W=1200, PT=64, PR=110, PB=48, PL=80;
+  const TITLE_SIZE      = 34;
+  const SUB_SIZE        = 28;
+  const LABEL_FONT_SIZE = 15;
+  const VAL_FONT_SIZE   = 15;
+  const TICK_FONT_SIZE  = 14;
+  const FONT            = 'Figtree, sans-serif';
+  const barColor        = cfg.singleColor;
+  const axisLabel       = cfg.ylabel || '';
+
+  const yAxisW  = 55;
+  const yLabelW = axisLabel ? 40 : 0;
+  const plotW   = W - PL - PR - yAxisW - yLabelW;
+  const plotH   = 460;
+  const n       = data.length;
+  const groupW  = Math.floor(plotW / n);
+  const barW    = Math.max(24, Math.floor(groupW * 0.70));
+
+  // Label wrap (reuse vertical logic)
+  const forceRotate = groupW < 55;
+  const wrapMaxPx   = groupW - 6;
+  function mTxt(text, size) {
+    const c = document.createElement('canvas');
+    const cx = c.getContext('2d');
+    cx.font = `${size}px Figtree, sans-serif`;
+    return cx.measureText(text).width;
+  }
+  function wWrap(text, maxPx, size) {
+    if (mTxt(text, size) <= maxPx) return { lines: [text], rotated: false };
+    const words = text.split(' ');
+    const lines = []; let cur = '';
+    for (const w of words) {
+      const cand = cur ? cur + ' ' + w : w;
+      if (mTxt(cand, size) <= maxPx) { cur = cand; }
+      else { if (cur) lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    return { lines, rotated: lines.some(l => mTxt(l, size) > maxPx * 1.3) };
+  }
+
+  const dataWithLabels = data.map(d =>
+    forceRotate ? { ...d, lines: [String(d.label)], rotated: true }
+                : { ...d, ...wWrap(String(d.label), wrapMaxPx, LABEL_FONT_SIZE) }
+  );
+  const anyRotated = dataWithLabels.some(d => d.rotated);
+  const maxLabelLines = Math.max(...dataWithLabels.map(d => d.lines.length));
+  const xLabelH = anyRotated ? 130 : (maxLabelLines * 20 + 12);
+
+  // Title height
+  const titleLines = cfg.title ? wrapLabel(cfg.title, W - PL - PR, TITLE_SIZE, FONT) : [];
+  const titleH = cfg.title ? titleLines.length * TITLE_SIZE * 1.3 + 10 : 0;
+  const subH   = cfg.subtitle ? SUB_SIZE * 1.4 + 48 : (cfg.title ? 48 : 0);
+
+  const H = PT + titleH + subH + plotH + xLabelH + 36 + 28 + PB;
+
+  const cvs = document.createElement('canvas');
+  cvs.width  = W * RATIO;
+  cvs.height = Math.ceil(H) * RATIO;
+  const ctx  = cvs.getContext('2d');
+  ctx.scale(RATIO, RATIO);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  let y = PT;
+
+  // Title
+  if (cfg.title) {
+    ctx.fillStyle = '#1a1a1a';
+    ctx.textAlign = 'center';
+    titleLines.forEach(line => {
+      ctx.font = `600 ${TITLE_SIZE}px ${FONT}`;
+      ctx.fillText(line, W / 2, y + TITLE_SIZE);
+      y += TITLE_SIZE * 1.3;
+    });
+    y += 10;
+  }
+  if (cfg.subtitle) {
+    ctx.font = `400 ${SUB_SIZE}px ${FONT}`;
+    ctx.fillStyle = '#aaaaaa';
+    ctx.textAlign = 'center';
+    ctx.fillText(cfg.subtitle, W / 2, y + SUB_SIZE);
+    y += SUB_SIZE * 1.4 + 48;
+  } else if (cfg.title) { y += 48; }
+
+  // Plot origin
+  const plotX = PL + yLabelW + yAxisW; // x where bars start
+  const plotY = y;                      // top of plot area
+
+  // Y-axis label (rotated)
+  if (axisLabel) {
+    ctx.save();
+    ctx.translate(PL + yLabelW / 2, plotY + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#999999';
+    ctx.font = `400 14px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(axisLabel, 0, 0);
+    ctx.restore();
+  }
+
+  // Grid lines + Y ticks
+  scale.ticks.forEach(t => {
+    const tickY = plotY + plotH - (scale.valueToPercent(t) / 100) * plotH;
+
+    // Grid line
+    ctx.strokeStyle = t === 0 ? '#cccccc' : '#e8e8e8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(plotX, tickY);
+    ctx.lineTo(plotX + plotW, tickY);
+    ctx.stroke();
+
+    // Tick nub on Y axis
+    ctx.strokeStyle = '#aaaaaa';
+    ctx.beginPath();
+    ctx.moveTo(plotX - 6, tickY);
+    ctx.lineTo(plotX, tickY);
+    ctx.stroke();
+
+    // Y tick label
+    ctx.fillStyle = '#888888';
+    ctx.font = `400 ${TICK_FONT_SIZE}px ${FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(t), plotX - 10, tickY + TICK_FONT_SIZE * 0.35);
+  });
+
+  // Y-axis left border
+  ctx.strokeStyle = '#cccccc';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(plotX, plotY);
+  ctx.lineTo(plotX, plotY + plotH);
+  ctx.stroke();
+
+  // Bars + value labels + x labels
+  dataWithLabels.forEach((d, i) => {
+    const hp    = scale.valueToPercent(Math.max(d.value, 0)) / 100;
+    const barH  = Math.round(hp * plotH);
+    const left  = plotX + i * groupW + Math.round((groupW - barW) / 2);
+    const barTop = plotY + plotH - barH;
+    const dv    = Number.isInteger(d.value) ? String(d.value) : d.value.toFixed(1);
+    const color = cfg.colorMode === 'multi' ? (d.color || barColor) : barColor;
+
+    // Bar
+    ctx.fillStyle = color;
+    ctx.fillRect(left, barTop, barW, barH);
+
+    // Value label above bar
+    ctx.fillStyle = '#444444';
+    ctx.font = `400 ${VAL_FONT_SIZE}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(dv, left + barW / 2, barTop - 7);
+
+    // X label below axis
+    const labelCenterX = plotX + i * groupW + groupW / 2;
+    const labelBaseY   = plotY + plotH + 10;
+
+    if (d.rotated) {
+      ctx.save();
+      ctx.translate(labelCenterX, labelBaseY);
+      ctx.rotate(-Math.PI / 4);
+      ctx.fillStyle = '#555555';
+      ctx.font = `400 ${LABEL_FONT_SIZE}px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(String(d.label), 0, 0);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#555555';
+      ctx.font = `400 ${LABEL_FONT_SIZE}px ${FONT}`;
+      ctx.textAlign = 'center';
+      d.lines.forEach((line, li) => {
+        ctx.fillText(line, labelCenterX, labelBaseY + LABEL_FONT_SIZE + li * 20);
+      });
+    }
+  });
+
+  y = plotY + plotH + xLabelH;
+
+  // Y axis label (xlabel in vertical = bottom axis label)
+  if (cfg.xlabel) {
+    ctx.fillStyle = '#999999';
+    ctx.font = `400 14px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(cfg.xlabel, plotX + plotW / 2, y + 14);
+    y += 22;
+  }
+
+  // Logo
+  y += 28;
+  await drawLogo(ctx, W, y, PR);
+
+  return cvs;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Draw logo onto canvas at bottom-right
+// ─────────────────────────────────────────────────────────────────────────────
+function drawLogo(ctx, W, y, PR) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const LOGO_H = 36;
+      const aspect = img.naturalWidth / img.naturalHeight;
+      const logoW  = Math.round(LOGO_H * aspect);
+      ctx.drawImage(img, W - PR - logoW, y, logoW, LOGO_H);
+      resolve();
+    };
+    img.onerror = resolve; // skip logo if fails
+    img.src = LOGO_SRC;
+  });
+}
+
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle('collapsed');
+}
+
+// Drag-drop upload
+const uploadZone = document.getElementById('upload-zone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    document.getElementById('upload-filename').textContent = file.name;
+    document.getElementById('upload-filename').style.display = 'block';
+    const reader = new FileReader();
+    reader.onload = ev => { document.getElementById('data-paste').value = ev.target.result; onDataChange(); };
+    reader.readAsText(file);
+  }
+});
+
+// Init with demo data
+window.addEventListener('load', () => { setTimeout(() => {
+  document.getElementById('inp-title').value = 'California is home to three times the number of Costco locations as any other state';
+  document.getElementById('inp-subtitle').value = 'List of US States With the Most Costco Stores';
+  document.getElementById('inp-xlabel').value = 'Number of Locations';
+  document.getElementById('data-paste').value = 'CA, 143\nTX, 44\nFL, 35\nWA, 35\nIL, 23\nNJ, 21\nAZ, 20\nNY, 19\nMI, 18\nGA, 17\nVA, 17';
+  onDataChange();
+  }, 100); });
+
+</script>
+</body>
+</html>
