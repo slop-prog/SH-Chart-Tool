@@ -399,7 +399,7 @@ function buildHorizontalHTML(data, scale, cfg) {
     ? `<div style="font-family:${FONT};font-size:28px;color:#aaa;text-align:center;line-height:1.4;margin-bottom:48px;">${esc(cfg.subtitle)}</div>`
     : (cfg.title ? '<div style="margin-bottom:48px;"></div>' : '');
   const axisHtml = axisLabel
-    ? `<div style="font-family:${FONT};font-size:14px;color:#999;text-align:center;margin-top:4px;">${esc(axisLabel)}</div>`
+    ? `<div style="display:flex;margin-top:4px;"><div style="width:${px(labelW)};flex-shrink:0;"></div><div style="flex:1;text-align:center;font-family:${FONT};font-size:14px;color:#999;">${esc(axisLabel)}</div></div>`
     : '';
 
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
